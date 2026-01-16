@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصر الخالدة - رحلة تفاعلية</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --primary-black: #0f172a; 
+            --accent-red: #e11d48;    
+            --accent-blue: #1e40af; 
+            --glass-bg: rgba(255, 255, 255, 0.98);
+            --egypt-gold: #c5a059;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc; 
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header Styles --- */
+        .premium-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            border-bottom: 3px solid var(--egypt-gold);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .header-pattern {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .gold-glow {
+            box-shadow: 0 0 15px rgba(197, 160, 89, 0.3);
+        }
+
+        /* --- Map & General Styles --- */
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+            background: #e5e7eb;
+        }
+        
+        .custom-popup .leaflet-popup-content-wrapper {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .custom-popup .leaflet-popup-content {
+            margin: 0;
+            width: 300px !important;
+        }
+
+        .video-wrapper {
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; 
+            height: 0;
+        }
+
+        .video-container iframe {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+
+        .popup-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 10px;
+            z-index: 10;
+        }
+
+        /* Audio Icon on Video */
+        .audio-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+        }
+        .audio-btn:hover { background: var(--egypt-gold); transform: scale(1.1); }
+        .audio-btn.active { background: var(--accent-red); }
+
+        .explore-link {
+            display: block;
+            background: var(--primary-black);
+            color: white !important;
+            text-align: center;
+            padding: 10px;
+            border-radius: 12px;
+            margin-top: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .explore-link:hover {
+            background: var(--accent-red);
+            transform: translateY(-2px);
+        }
+
+        .sidebar {
+            background: white;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .location-item {
+            transition: all 0.2s ease;
+            border: 1px solid #f1f5f9;
+        }
+
+        .location-item:hover {
+            background: #f1f5f9;
+            transform: translateX(-5px);
+        }
+
+        .location-item.active {
+            border-right: 4px solid var(--accent-red);
+            background: #fff1f2;
+        }
+
+        /* --- AI Chatbot --- */
+        #chat-window {
+            width: 350px;
+            height: 500px;
+            position: fixed;
+            bottom: 100px;
+            left: 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+            z-index: 3000;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f8fafc;
+        }
+
+        .msg {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 15px;
+            font-size: 14px;
+            max-width: 80%;
+            line-height: 1.5;
+        }
+
+        .bot-msg { background: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .user-msg { background: var(--accent-blue); color: white; align-self: flex-end; border-bottom-right-radius: 2px; margin-right: auto; }
+
+        #bot-trigger {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(135deg, var(--accent-blue), #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 3000;
+            box-shadow: 0 8px 20px rgba(30, 64, 175, 0.3);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid white;
+        }
+        #bot-trigger:hover { transform: scale(1.1) rotate(5deg); }
+
+        .marker-pin {
+            width: 30px;
+            height: 30px;
+            border-radius: 50% 50% 50% 0;
+            background: var(--accent-red);
+            position: absolute;
+            transform: rotate(-45deg);
+            left: 50%;
+            top: 50%;
+            margin: -15px 0 0 -15px;
+            border: 2px solid white;
+        }
+        .marker-pin::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            margin: 7px 0 0 7px;
+            background: #fff;
+            position: absolute;
+            border-radius: 50%;
+        }
+
+        @media (max-width: 768px) {
+            #chat-window { width: calc(100% - 40px); bottom: 90px; }
+            .sidebar { height: 200px; width: 100%; order: 2; }
+            main { flex-direction: column; }
+            .premium-header { height: auto; padding: 10px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Premium Header -->
+    <header class="premium-header h-20 text-white flex items-center justify-between px-6 shadow-2xl z-[1001]">
+        <div class="header-pattern"></div>
+        
+        <div class="flex items-center gap-4 relative z-10">
+            <div class="bg-gradient-to-br from-yellow-400 to-yellow-600 p-2.5 rounded-2xl gold-glow transform rotate-3 hover:rotate-0 transition-transform duration-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-blue-950" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 002 2 2 2 0 012 2v.657M7 20h11a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v11a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-black tracking-wide text-white drop-shadow-md">مصر الخالدة</h1>
+                <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-widest opacity-80">Ancient Wonders • Digital Guide</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-6 relative z-10">
+            <div class="hidden lg:flex flex-col items-end border-r-2 border-yellow-500/30 pr-6">
+                <span class="text-[10px] text-blue-200 font-bold uppercase">الحالة الحالية</span>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                    <span class="text-sm font-semibold">خريطة تفاعلية مباشرة</span>
+                </div>
+            </div>
+            <div class="bg-white/10 hover:bg-white/20 transition px-4 py-2 rounded-xl backdrop-blur-md border border-white/20 cursor-pointer group">
+                <span class="text-xs font-bold group-hover:text-yellow-400 transition">سجل الزيارات</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex flex-1 overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar w-[320px] overflow-y-auto flex flex-col border-l z-10">
+            <div class="p-4 bg-slate-50 border-b sticky top-0 z-20">
+                <h2 class="font-bold text-slate-700 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                    </svg>
+                    أبرز الوجهات السياحية
+                </h2>
+            </div>
+            <div id="location-list" class="p-2 space-y-2">
+                <!-- Locations are injected here -->
+            </div>
+        </aside>
+
+        <!-- Map Section -->
+        <section class="flex-1 relative">
+            <div id="map"></div>
+        </section>
+    </main>
+
+    <!-- AI Chatbot UI -->
+    <div id="chat-window" class="flex flex-col">
+        <div class="bg-blue-800 text-white p-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M12 12v9m-4-2l4 2 4-2"/>
+                    <path d="M6 21h12"/>
+                </svg>
+                <span class="font-bold text-sm">المرشد السياحي الذكي</span>
+            </div>
+            <button onclick="toggleChat()">✕</button>
+        </div>
+        <div id="chat-messages" class="flex flex-col">
+            <div class="msg bot-msg">أهلاً بك في رحاب مصر! أنا مرشدك السياحي، كيف يمكنني مساعدتك في استكشاف كنوزنا اليوم؟</div>
+        </div>
+        <div class="p-3 bg-white border-t flex gap-2">
+            <input type="text" id="chat-input" placeholder="اسأل مرشدك عن أي معلم..." class="flex-1 border rounded-xl px-3 py-2 text-sm outline-none" onkeydown="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()" class="bg-blue-600 text-white px-3 py-2 rounded-xl">إرسال</button>
+        </div>
+    </div>
+
+    <!-- Guide Trigger Icon -->
+    <div id="bot-trigger" onclick="toggleChat()" title="تحدث مع المرشد">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v.008H12V18Z" />
+        </svg>
+    </div>
+
+    <!-- Script imports -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://player.vimeo.com/api/player.js"></script>
+
+    <script>
+        const apiKey = "AIzaSyD-C5KMUFEAuhkAhtuw3gdCqtQLBEBPCA8"; 
+        const tourismSpots = [
+            { 
+                id: 1, 
+                name: "أهرامات الجيزة", 
+                city: "الجيزة", 
+                coords: [29.9792, 31.1342], 
+                desc: "أعظم صروح العالم القديم، تضم خوفو وخفرع ومنقرع مع أبو الهول.", 
+                videoUrl: "https://vimeo.com/1153801318", 
+                thumb: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=150&q=80",
+                wikiUrl: "https://ar.wikipedia.org/wiki/أهرام_الجيزة"
+            },
+            { 
+                id: 2, 
+                name: "المتحف المصري الكبير", 
+                city: "الجيزة", 
+                coords: [29.9944, 31.1189], 
+                desc: "صرح ثقافي عالمي يعرض كنوز الملك الذهبي توت عنخ آمون بالكامل.", 
+                videoUrl: "https://vimeo.com/1153803327", 
+                thumb: "https://mediaaws.almasryalyoum.com/news/large/2025/10/31/2802593_0.jpg",
+                wikiUrl: "https://ar.wikipedia.org/wiki/المتحف_المصري_الكبير"
+            },
+            { 
+                id: 3, 
+                name: "معبد الكرنك", 
+                city: "الأقصر", 
+                coords: [25.7188, 32.6573], 
+                desc: "أكبر دار للعبادة في العالم القديم، يضم قاعة الأعمدة الشهيرة.", 
+                videoUrl: "https://vimeo.com/1153805102", 
+                thumb: "https://cdn2.wingie.com/uploads/f_webp,s_500x300,q_60,fit_cover/mebd_alaqsr_lyla_87ddc2056a.jpg",
+                wikiUrl: "https://ar.wikipedia.org/wiki/الكرنك"
+            },
+            { 
+                id: 4, 
+                name: "دير سانت كاترين", 
+                city: "سيناء", 
+                coords: [28.5559, 33.9760], 
+                desc: "موقع للتراث العالمي تحت جبل موسى، يضم العليقة المقدسة.", 
+                videoUrl: "https://vimeo.com/1153804599", 
+                thumb: "data:image/jpeg;base64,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",
+                wikiUrl: "https://ar.wikipedia.org/wiki/دير_سانت_كاترين"
+            },
+            { 
+                id: 5, 
+                name: "مكتبة الإسكندرية", 
+                city: "الإسكندرية", 
+                coords: [31.2089, 29.9092], 
+                desc: "إعادة إحياء لمكتبة الإسكندرية القديمة، صرح معرفي يطل على البحر المتوسط.", 
+                videoUrl: "https://vimeo.com/1153806450", 
+                thumb: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsfXJwQo_NGdu2v5utUYNqM3LarwjVxKV61A&s",
+                wikiUrl: "https://ar.wikipedia.org/wiki/مكتبة_الإسكندرية_الجديدة"
+            },
+            { 
+                id: 6, 
+                name: "شرم الشيخ", 
+                city: "جنوب سيناء", 
+                coords: [27.9158, 34.3300], 
+                desc: "مدينة السلام ومنبع سياحة الغوص العالمية بجمال شعابها المرجانية.", 
+                videoUrl: "https://vimeo.com/1153806777?fl=ip&fe=ec", 
+                thumb: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=200&h=200&fit=crop",
+                wikiUrl: "https://ar.wikipedia.org/wiki/شرم_الشيخ"
+            },
+            { 
+                id: 7, 
+                name: "وادي الملوك", 
+                city: "الأقصر", 
+                coords: [25.7402, 32.6014], 
+                desc: "المثوى الأخير لعظماء ملوك الدولة الحديثة، يضم أكثر من 60 مقبرة ملكية.", 
+                videoUrl: "https://vimeo.com/1153805863?fl=ip&fe=ec", 
+                thumb: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJsRcZGlzoMOR_o1VYKjUalrl41C--u5NNLQ&s",
+                wikiUrl: "https://ar.wikipedia.org/wiki/وادي_الملوك"
+            }
+        ];
+
+        // Initialize Map
+        const map = L.map('map', { zoomControl: false }).setView([28.0, 31.0], 6);
+        
+        // Add Tile Layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        const redPinIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class='marker-pin'></div>`,
+            iconSize: [30, 42],
+            iconAnchor: [15, 42]
+        });
+
+        function getVimeoEmbed(url) {
+            const id = url.split('/').pop();
+            return `https://player.vimeo.com/video/${id}?autoplay=1&loop=1&muted=1&background=1&api=1`;
+        }
+
+        // Function to toggle audio for the specific iframe
+        function toggleAudio(btn, iframeId) {
+            const iframe = document.getElementById(iframeId);
+            if (!iframe) return;
+            const player = new Vimeo.Player(iframe);
+            
+            player.getMuted().then(function(muted) {
+                if (muted) {
+                    player.setMuted(false);
+                    player.setVolume(1);
+                    btn.classList.add('active');
+                    btn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 18.25l-4-4H5a1 1 0 01-1-1v-4a1 1 0 011-1h3l4-4v14z" />
+                        </svg>`;
+                } else {
+                    player.setMuted(true);
+                    btn.classList.remove('active');
+                    btn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>`;
+                }
+            });
+        }
+
+        function initApp() {
+            const listContainer = document.getElementById('location-list');
+
+            tourismSpots.forEach(spot => {
+                const marker = L.marker(spot.coords, { icon: redPinIcon }).addTo(map);
+                const iframeId = `vimeo-player-${spot.id}`;
+                
+                const popupHTML = `
+                    <div class="custom-popup" dir="rtl">
+                        <div class="video-wrapper">
+                            <span class="popup-badge">${spot.city}</span>
+                            <div class="audio-btn" title="تشغيل/كتم الصوت" onclick="toggleAudio(this, '${iframeId}')">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                  <path d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                                </svg>
+                            </div>
+                            <div class="video-container">
+                                <iframe id="${iframeId}" src="${getVimeoEmbed(spot.videoUrl)}" frameborder="0" allow="autoplay; fullscreen"></iframe>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-bold text-slate-900 text-lg">${spot.name}</h3>
+                            <p class="text-xs text-slate-500 mt-1">${spot.desc}</p>
+                            <a href="${spot.wikiUrl}" target="_blank" class="explore-link">استكشف المعلم</a>
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupHTML, { maxWidth: 300 });
+
+                const item = document.createElement('div');
+                item.className = "location-item p-3 flex items-center gap-3 cursor-pointer rounded-xl";
+                item.innerHTML = `
+                    <img src="${spot.thumb}" class="w-12 h-12 rounded-lg object-cover" alt="${spot.name}">
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">${spot.name}</div>
+                        <div class="text-[10px] text-blue-600 font-semibold">${spot.city}</div>
+                    </div>
+                `;
+                
+                item.onclick = () => {
+                    document.querySelectorAll('.location-item').forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                    map.flyTo(spot.coords, 14, { duration: 1.5 });
+                    setTimeout(() => marker.openPopup(), 1600);
+                };
+                
+                listContainer.appendChild(item);
+            });
+
+            setTimeout(() => { map.invalidateSize(); }, 500);
+        }
+
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            win.style.display = (win.style.display === 'flex' ? 'none' : 'flex');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const container = document.getElementById('chat-messages');
+            const text = input.value.trim();
+            if (!text) return;
+
+            container.innerHTML += `<div class="msg user-msg">${text}</div>`;
+            input.value = '';
+            container.scrollTop = container.scrollHeight;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        systemInstruction: { parts: [{ text: "أنت مرشد سياحي مصري ذكي جداً وخبير بالتاريخ. قدم معلومات تاريخية قصيرة (جملتين كحد أقصى) وباللغة العربية الفصحى." }] }
+                    })
+                });
+                const data = await response.json();
+                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "عذراً، يبدو أن هناك مشكلة في التواصل مع الخبراء حالياً.";
+                container.innerHTML += `<div class="msg bot-msg">${reply}</div>`;
+            } catch (e) {
+                container.innerHTML += `<div class="msg bot-msg">حدث خطأ في الاتصال، يرجى المحاولة لاحقاً.</div>`;
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
